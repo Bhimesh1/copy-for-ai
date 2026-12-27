@@ -40,8 +40,16 @@ jobs:
           grep -q "NOTES.local.md" .gitignore
 
   rust:
-    name: Rust checks
-    runs-on: ubuntu-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Rust checks
+            os: ubuntu-latest
+          - name: Rust checks (Windows)
+            os: windows-latest
 
     steps:
       - name: Checkout repository

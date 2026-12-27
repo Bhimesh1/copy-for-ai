@@ -4,13 +4,12 @@ This document explains how to work on Copy for AI locally.
 
 ## Current status
 
-The project is in foundation setup.
-
-App code will be added in future pull requests.
+The converter library (`crates/core`) and the CLI (`apps/cli`) are in place. The desktop app has not been started.
 
 ## Requirements
 
-Requirements will be added as the stack is introduced.
+- [Rust](https://rustup.rs) (stable)
+- On Windows, the [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the "Desktop development with C++" workload
 
 Planned stack:
 
@@ -55,11 +54,16 @@ These checks will be expanded as the project grows.
 ## Running the CLI
 
 ```bash
-cargo run -p copy-for-ai -- convert ./sample.txt
+cargo run -p copy-for-ai -- copy ./examples/example.md
+cargo run -p copy-for-ai -- convert ./examples/example.md
 ```
 Running tests
 
 ``cargo test``
+
+The clipboard test is skipped by default because it replaces your clipboard contents. To run it:
+
+``cargo test -- --ignored``
 
 Formatting
 
