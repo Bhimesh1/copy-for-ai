@@ -8,5 +8,6 @@ repository.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+arboard.workspace = true
 clap.workspace = true
 copy-for-ai-core.workspace = true

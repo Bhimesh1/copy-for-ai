@@ -35,37 +35,45 @@ The first target platform is Windows.
 
 ## Development
 
-Development instructions will be added in [`docs/development.md`](docs/development.md).
+See [`docs/development.md`](docs/development.md).
 
 ## CLI preview
 
-The first development milestone is a small CLI.
+The first development milestone is a small CLI. It currently supports `.txt` and `.md` files.
 
-Example:
+Convert a file and copy the result to the clipboard:
 
 ```bash
-cargo run -p copy-for-ai -- convert ./sample.txt
+cargo run -p copy-for-ai -- copy ./examples/example.md
 ```
+
+Convert a file and print the result instead:
+
+```bash
+cargo run -p copy-for-ai -- convert ./examples/example.md
+```
+
+`--format` and `--style` work with both commands.
 
 Output formats:
 
 ```
-cargo run -p copy-for-ai -- convert ./sample.txt --format markdown
-cargo run -p copy-for-ai -- convert ./sample.txt --format text
-cargo run -p copy-for-ai -- convert ./sample.txt --format prompt
+cargo run -p copy-for-ai -- convert ./examples/example.md --format markdown
+cargo run -p copy-for-ai -- convert ./examples/example.md --format text
+cargo run -p copy-for-ai -- convert ./examples/example.md --format prompt
 ```
 
 Output styles:
 
 ```
-cargo run -p copy-for-ai -- convert ./sample.txt --style clean
-cargo run -p copy-for-ai -- convert ./sample.txt --style compact
-cargo run -p copy-for-ai -- convert ./sample.txt --style detailed
+cargo run -p copy-for-ai -- convert ./examples/example.md --style clean
+cargo run -p copy-for-ai -- convert ./examples/example.md --style compact
+cargo run -p copy-for-ai -- convert ./examples/example.md --style detailed
 ```
 
 Token estimate only:
 ```
-cargo run -p copy-for-ai -- convert ./sample.txt --tokens-only
+cargo run -p copy-for-ai -- convert ./examples/example.md --tokens-only
 ```
 
 ## Roadmap
