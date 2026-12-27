@@ -1,4 +1,5 @@
 use crate::converter::ConvertedDocument;
+use crate::file_type::FileType;
 use crate::token_estimator::estimate_tokens;
 
 #[derive(Debug, Clone, Copy)]
@@ -30,15 +31,13 @@ pub fn format_document(
 }
 
 fn format_markdown(document: &ConvertedDocument, output_style: OutputStyle) -> String {
+    let content = markdown_content(document);
+
     match output_style {
-        OutputStyle::Compact => document.content.trim().to_string(),
+        OutputStyle::Compact => content,
 
         OutputStyle::Clean => {
-            format!(
-                "# Extracted from: {}\n\n{}",
-                document.file_name,
-                document.content.trim()
-            )
+            format!("# Extracted from: {}\n\n{}", document.file_name, content)
         }
 
         OutputStyle::Detailed => {
@@ -49,22 +48,20 @@ fn format_markdown(document: &ConvertedDocument, output_style: OutputStyle) -> S
                 document.file_name,
                 document.file_extension.as_deref().unwrap_or("unknown"),
                 estimated_tokens,
-                document.content.trim()
+                content
             )
         }
     }
 }
 
 fn format_plain_text(document: &ConvertedDocument, output_style: OutputStyle) -> String {
+    let content = trim_content(&document.content);
+
     match output_style {
-        OutputStyle::Compact => document.content.trim().to_string(),
+        OutputStyle::Compact => content.to_string(),
 
         OutputStyle::Clean => {
-            format!(
-                "Extracted from: {}\n\n{}",
-                document.file_name,
-                document.content.trim()
-            )
+            format!("Extracted from: {}\n\n{}", document.file_name, content)
         }
 
         OutputStyle::Detailed => {
@@ -75,10 +72,42 @@ fn format_plain_text(document: &ConvertedDocument, output_style: OutputStyle) ->
                 document.file_name,
                 document.file_extension.as_deref().unwrap_or("unknown"),
                 estimated_tokens,
-                document.content.trim()
+                content
             )
         }
     }
+}
+
+/// Returns the content as Markdown, with code and data inside a code block.
+fn markdown_content(document: &ConvertedDocument) -> String {
+    let content = trim_content(&document.content);
+
+    match document.file_type {
+        FileType::Text => content.to_string(),
+        FileType::Code(language) => {
+            let fence = "`".repeat(longest_backtick_run(content).max(2) + 1);
+            format!("{fence}{language}\n{content}\n{fence}")
+        }
+    }
+}
+
+/// Removes surrounding blank lines but keeps the first line's indentation.
+fn trim_content(content: &str) -> &str {
+    let content = content.trim_end();
+    let first_text = content.len() - content.trim_start().len();
+    let line_start = content[..first_text]
+        .rfind('\n')
+        .map_or(0, |index| index + 1);
+
+    &content[line_start..]
+}
+
+fn longest_backtick_run(content: &str) -> usize {
+    content
+        .split(|character| character != '`')
+        .map(str::len)
+        .max()
+        .unwrap_or(0)
 }
 
 fn format_prompt_wrapped_markdown(
@@ -91,4 +120,103 @@ fn format_prompt_wrapped_markdown(
         "I extracted the following content from a file. Please use it as context.\n\n<document>\n{}\n</document>",
         formatted.trim()
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn document(file_name: &str, file_type: FileType, content: &str) -> ConvertedDocument {
+        ConvertedDocument {
+            source_path: PathBuf::from(file_name),
+            file_name: file_name.to_string(),
+            file_extension: file_name.rsplit_once('.').map(|(_, end)| end.to_string()),
+            file_type,
+            encoding_guessed: false,
+            content: content.to_string(),
+        }
+    }
+
+    #[test]
+    fn markdown_keeps_text_files_unfenced() {
+        let document = document("notes.md", FileType::Text, "\n# Title\n\nBody\n");
+
+        assert_eq!(
+            format_document(&document, OutputFormat::Markdown, OutputStyle::Clean),
+            "# Extracted from: notes.md\n\n# Title\n\nBody"
+        );
+    }
+
+    #[test]
+    fn markdown_puts_code_in_a_labelled_block() {
+        let document = document("main.rs", FileType::Code("rust"), "fn main() {}\n");
+
+        assert_eq!(
+            format_document(&document, OutputFormat::Markdown, OutputStyle::Clean),
+            "# Extracted from: main.rs\n\n```rust\nfn main() {}\n```"
+        );
+        assert_eq!(
+            format_document(&document, OutputFormat::Markdown, OutputStyle::Compact),
+            "```rust\nfn main() {}\n```"
+        );
+    }
+
+    #[test]
+    fn code_block_fence_is_longer_than_backticks_in_the_content() {
+        let document = document("a.py", FileType::Code("python"), "x = '````'");
+
+        assert_eq!(
+            format_document(&document, OutputFormat::Markdown, OutputStyle::Compact),
+            "`````python\nx = '````'\n`````"
+        );
+    }
+
+    #[test]
+    fn plain_text_has_no_code_block_and_keeps_indentation() {
+        let document = document(
+            "a.py",
+            FileType::Code("python"),
+            "\r\n\n    x = 1\n    y = 2\n",
+        );
+
+        assert_eq!(
+            format_document(&document, OutputFormat::PlainText, OutputStyle::Compact),
+            "    x = 1\n    y = 2"
+        );
+    }
+
+    #[test]
+    fn detailed_style_includes_metadata() {
+        let document = document("data.csv", FileType::Code("csv"), "a,b\n1,2");
+
+        assert_eq!(
+            format_document(&document, OutputFormat::Markdown, OutputStyle::Detailed),
+            "# Extracted from: data.csv\n\n- File type: csv\n- Estimated tokens: ~2\n\n---\n\n```csv\na,b\n1,2\n```"
+        );
+    }
+
+    #[test]
+    fn prompt_format_wraps_the_markdown() {
+        let document = document("main.rs", FileType::Code("rust"), "fn main() {}");
+        let output = format_document(
+            &document,
+            OutputFormat::PromptWrappedMarkdown,
+            OutputStyle::Compact,
+        );
+
+        assert!(output.ends_with("<document>\n```rust\nfn main() {}\n```\n</document>"));
+    }
+
+    #[test]
+    fn handles_empty_and_blank_files() {
+        for content in ["", " \n\t\n"] {
+            let document = document("empty.txt", FileType::Text, content);
+
+            assert_eq!(
+                format_document(&document, OutputFormat::Markdown, OutputStyle::Compact),
+                ""
+            );
+        }
+    }
 }

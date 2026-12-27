@@ -15,4 +15,6 @@ repository = "https://github.com/Bhimesh1/copy-for-ai"
 copy-for-ai-core = { path = "crates/core" }
 anyhow = "1.0"
 arboard = { version = "3.7", default-features = false }
+encoding_rs = "0.8"
+tempfile = "3.27"
 clap = { version = "4.5", features = ["derive"] }
