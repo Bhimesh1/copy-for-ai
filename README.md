@@ -39,7 +39,9 @@ See [`docs/development.md`](docs/development.md).
 
 ## CLI preview
 
-The first development milestone is a small CLI. It currently supports `.txt` and `.md` files.
+The first development milestone is a small CLI. It supports text and Markdown files, common code files (such as `.rs`, `.py`, `.js`, `.ts`, `.java`, and `.html`), and data files (such as `.json`, `.csv`, `.yaml`, and `.toml`).
+
+In Markdown output, code and data are placed in a code block with a language label.
 
 Convert a file and copy the result to the clipboard:
 

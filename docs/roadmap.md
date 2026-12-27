@@ -24,6 +24,7 @@ Initial file types:
 
 - TXT
 - Markdown
+- Code and data files
 - PDF with selectable text
 - Images using OCR later
 

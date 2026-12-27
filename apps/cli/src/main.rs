@@ -1,8 +1,10 @@
 use anyhow::{Context, Result};
 use arboard::Clipboard;
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use copy_for_ai_core::{convert_file, estimate_tokens, format_document, OutputFormat, OutputStyle};
-use std::path::PathBuf;
+use copy_for_ai_core::{
+    convert_file, estimate_tokens, format_document, ConvertedDocument, OutputFormat, OutputStyle,
+};
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Parser)]
 #[command(name = "copy-for-ai")]
@@ -67,7 +69,7 @@ fn main() -> Result<()> {
             options,
             tokens_only,
         } => {
-            let document = convert_file(&options.path)?;
+            let document = load_document(&options.path)?;
 
             if tokens_only {
                 println!("{}", estimate_tokens(&document.content));
@@ -79,7 +81,7 @@ fn main() -> Result<()> {
         }
 
         Commands::Copy { options } => {
-            let document = convert_file(&options.path)?;
+            let document = load_document(&options.path)?;
             let output = format_document(&document, options.format.into(), options.style.into());
             let token_count = estimate_tokens(&output);
 
@@ -92,6 +94,19 @@ fn main() -> Result<()> {
     }
 
     Ok(())
+}
+
+fn load_document(path: &Path) -> Result<ConvertedDocument> {
+    let document = convert_file(path)?;
+
+    if document.encoding_guessed {
+        eprintln!(
+            "Warning: {} is not UTF-8, so it was read as Windows-1252. Check that special characters look right.",
+            document.file_name
+        );
+    }
+
+    Ok(document)
 }
 
 fn copy_to_clipboard(text: String) -> Result<()> {

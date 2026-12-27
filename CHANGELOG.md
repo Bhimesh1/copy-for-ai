@@ -16,3 +16,10 @@ This project follows a simple changelog format.
 - CLI `convert` command for `.txt` and `.md` files, with output formats, styles, and a token estimate.
 - CLI `copy` command that puts the converted file on the clipboard.
 - Windows CI checks.
+- Support for common code, data, and configuration files, shown in labelled code blocks in Markdown output.
+- Support for UTF-16 and Windows-1252 text files.
+
+### Fixed
+
+- The first line of a file no longer loses its indentation.
+- The UTF-8 byte order mark is no longer included in the output.
