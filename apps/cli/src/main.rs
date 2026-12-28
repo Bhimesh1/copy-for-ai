@@ -84,9 +84,7 @@ fn main() -> Result<()> {
         } => {
             let document = convert_file(&options.path)?;
 
-            if document.encoding_guessed {
-                warn_about_guessed_encoding(&document.file_name);
-            }
+            print_warning(document.warning.as_deref());
 
             if tokens_only {
                 println!("{}", estimate_tokens(&document.content));
@@ -100,9 +98,7 @@ fn main() -> Result<()> {
         Commands::Copy { options } => {
             let copied = copy_file(&options.path, options.format.into(), options.style.into())?;
 
-            if copied.encoding_guessed {
-                warn_about_guessed_encoding(&copied.file_name);
-            }
+            print_warning(copied.warning.as_deref());
 
             println!(
                 "Copied {} to the clipboard (~{} tokens)",
@@ -116,10 +112,10 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-fn warn_about_guessed_encoding(file_name: &str) {
-    eprintln!(
-        "Warning: {file_name} is not UTF-8, so it was read as Windows-1252. Check that special characters look right."
-    );
+fn print_warning(warning: Option<&str>) {
+    if let Some(warning) = warning {
+        eprintln!("Warning: {warning}.");
+    }
 }
 
 #[cfg(windows)]

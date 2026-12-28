@@ -5,13 +5,15 @@ use std::path::Path;
 pub enum FileType {
     /// Prose that is already readable as-is, such as Markdown or plain text.
     Text,
+    /// A PDF, whose text is extracted as Markdown.
+    Pdf,
     /// Code or data, shown in a code block with this language label.
     Code(&'static str),
 }
 
 /// Detects the file type from the file name. Returns `None` if it is unsupported.
 pub fn detect_file_type(path: &Path) -> Option<FileType> {
-    use FileType::{Code, Text};
+    use FileType::{Code, Pdf, Text};
 
     let file_name = path.file_name()?.to_str()?.to_lowercase();
 
@@ -27,6 +29,7 @@ pub fn detect_file_type(path: &Path) -> Option<FileType> {
 
     let file_type = match extension.as_str() {
         "txt" | "md" | "markdown" => Text,
+        "pdf" => Pdf,
 
         // Data and configuration
         "json" => Code("json"),
@@ -91,6 +94,7 @@ mod tests {
     fn detects_text_and_code_files() {
         assert_eq!(detect("notes.txt"), Some(FileType::Text));
         assert_eq!(detect("notes.md"), Some(FileType::Text));
+        assert_eq!(detect("report.pdf"), Some(FileType::Pdf));
         assert_eq!(detect("src/main.rs"), Some(FileType::Code("rust")));
         assert_eq!(detect("data.csv"), Some(FileType::Code("csv")));
     }

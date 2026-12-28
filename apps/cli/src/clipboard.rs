@@ -8,7 +8,8 @@ use std::path::Path;
 pub struct CopiedFile {
     pub file_name: String,
     pub token_count: usize,
-    pub encoding_guessed: bool,
+    /// Something the user should know, such as text that may be missing.
+    pub warning: Option<String>,
 }
 
 /// Converts a file and puts the result on the clipboard.
@@ -22,7 +23,7 @@ pub fn copy_file(path: &Path, format: OutputFormat, style: OutputStyle) -> Resul
     Ok(CopiedFile {
         file_name: document.file_name,
         token_count,
-        encoding_guessed: document.encoding_guessed,
+        warning: document.warning,
     })
 }
 

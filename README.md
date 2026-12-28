@@ -14,7 +14,7 @@ The first target platform is Windows.
 
 ## Planned features
 
-- Convert PDFs to Markdown/text
+- Convert scanned PDFs using OCR
 - Convert images/screenshots using OCR
 - Convert text-based files into clean AI-ready context
 - Copy converted output directly to clipboard
@@ -39,9 +39,11 @@ See [`docs/development.md`](docs/development.md).
 
 ## CLI preview
 
-The first development milestone is a small CLI. It supports text and Markdown files, common code files (such as `.rs`, `.py`, `.js`, `.ts`, `.java`, and `.html`), and data files (such as `.json`, `.csv`, `.yaml`, and `.toml`).
+The first development milestone is a small CLI. It supports PDFs with selectable text, text and Markdown files, common code files (such as `.rs`, `.py`, `.js`, `.ts`, `.java`, and `.html`), and data files (such as `.json`, `.csv`, `.yaml`, and `.toml`).
 
-In Markdown output, code and data are placed in a code block with a language label.
+In Markdown output, code and data are placed in a code block with a language label. PDF headings, tables, and bold text are kept as Markdown where they can be detected.
+
+Scanned and password-protected PDFs are not supported yet. If some of a PDF's text may be missing, you get a warning.
 
 Convert a file and copy the result to the clipboard:
 

@@ -1,0 +1,2 @@
+# Keep test PDFs byte-for-byte identical on every system.
+*.pdf binary

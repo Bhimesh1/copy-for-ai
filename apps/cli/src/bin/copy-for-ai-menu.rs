@@ -54,8 +54,8 @@ mod windows_app {
             ))
             .sound(None);
 
-        if copied.encoding_guessed {
-            toast = toast.text2("Check that special characters look right.");
+        if let Some(warning) = &copied.warning {
+            toast = toast.text2(&format!("Warning: {warning}."));
         }
 
         // The file is already copied, so a failed notification is not an error.

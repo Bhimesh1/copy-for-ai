@@ -18,6 +18,7 @@ This project follows a simple changelog format.
 - Windows CI checks.
 - Support for common code, data, and configuration files, shown in labelled code blocks in Markdown output.
 - Support for UTF-16 and Windows-1252 text files.
+- Support for PDFs with selectable text, with a warning when some text may be missing.
 - "Copy for AI" in the Windows File Explorer right-click menu, added with `copy-for-ai menu install`.
 
 ### Fixed
