@@ -3,6 +3,7 @@
 //! Everything is registered for the current user only, so no administrator
 //! rights are needed.
 
+use crate::explorer_selection::CLASS_ID;
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 use windows_registry::CURRENT_USER;
@@ -15,6 +16,11 @@ const HELPER_FILE_NAME: &str = "copy-for-ai-menu.exe";
 const CLASSES_KEY: &str = r"Software\Classes";
 const MENU_KEY: &str = r"*\shell\CopyForAI";
 const APP_ID_KEY: &str = r"AppUserModelId\CopyForAI";
+
+/// The program that Windows starts to receive the selected files.
+fn class_key() -> String {
+    format!(r"CLSID\{{{CLASS_ID:?}}}")
+}
 
 /// Adds the menu entry, or updates it if this program has moved.
 pub fn install() -> Result<()> {
@@ -51,13 +57,21 @@ fn install_in(classes_key: &str, helper: &Path) -> Result<()> {
             .create(format!(r"{classes_key}\{APP_ID_KEY}"))?
             .set_string("DisplayName", APP_NAME)?;
 
+        let class = CURRENT_USER.create(format!(r"{classes_key}\{}", class_key()))?;
+        class.set_string("", APP_NAME)?;
+        class
+            .create("LocalServer32")?
+            .set_string("", format!(r#""{helper}""#))?;
+
         let menu = CURRENT_USER.create(format!(r"{classes_key}\{MENU_KEY}"))?;
         menu.set_string("", APP_NAME)?;
-        // Each selected file would start its own copy and replace the previous
-        // one on the clipboard, so only offer the entry for a single file.
-        menu.set_string("MultiSelectModel", "Single")?;
+        // Offer the entry for any number of selected files.
+        menu.set_string("MultiSelectModel", "Player")?;
+
+        // Version 0.1 stored a command line here.
+        let _ = menu.remove_tree("command");
         menu.create("command")?
-            .set_string("", format!(r#""{helper}" "%1""#))
+            .set_string("DelegateExecute", format!("{{{CLASS_ID:?}}}"))
     };
 
     write_keys().context("Failed to add the right-click menu entry")
@@ -66,7 +80,7 @@ fn install_in(classes_key: &str, helper: &Path) -> Result<()> {
 fn remove_from(classes_key: &str) -> Result<bool> {
     let mut removed = false;
 
-    for key in [MENU_KEY, APP_ID_KEY] {
+    for key in [MENU_KEY, APP_ID_KEY, &class_key()] {
         let path = format!(r"{classes_key}\{key}");
 
         if CURRENT_USER.open(&path).is_ok() {
@@ -102,6 +116,14 @@ mod tests {
         }
     }
 
+    fn server_program(root: &TestKey) -> String {
+        CURRENT_USER
+            .open(format!(r"{}\{}\LocalServer32", root.0, class_key()))
+            .unwrap()
+            .get_string("")
+            .unwrap()
+    }
+
     #[test]
     fn install_writes_the_menu_entry() {
         let root = TestKey::new("install");
@@ -113,10 +135,17 @@ mod tests {
             .open(format!(r"{}\{MENU_KEY}", root.0))
             .unwrap();
         assert_eq!(menu.get_string("").unwrap(), "Copy for AI");
-        assert_eq!(menu.get_string("MultiSelectModel").unwrap(), "Single");
+        assert_eq!(menu.get_string("MultiSelectModel").unwrap(), "Player");
         assert_eq!(
-            menu.open("command").unwrap().get_string("").unwrap(),
-            r#""C:\My Tools\copy-for-ai-menu.exe" "%1""#
+            menu.open("command")
+                .unwrap()
+                .get_string("DelegateExecute")
+                .unwrap(),
+            "{C68EDFF8-B139-433C-A2F6-FA8E4C02BBD1}"
+        );
+        assert_eq!(
+            server_program(&root),
+            r#""C:\My Tools\copy-for-ai-menu.exe""#
         );
     }
 
@@ -127,10 +156,24 @@ mod tests {
         install_in(&root.0, Path::new(r"C:\old.exe")).unwrap();
         install_in(&root.0, Path::new(r"C:\new.exe")).unwrap();
 
-        let command = CURRENT_USER
-            .open(format!(r"{}\{MENU_KEY}\command", root.0))
+        assert_eq!(server_program(&root), r#""C:\new.exe""#);
+    }
+
+    #[test]
+    fn install_replaces_the_entry_from_version_0_1() {
+        let root = TestKey::new("upgrade");
+        let command = format!(r"{}\{MENU_KEY}\command", root.0);
+        CURRENT_USER
+            .create(&command)
+            .unwrap()
+            .set_string("", r#""C:\old.exe" "%1""#)
             .unwrap();
-        assert_eq!(command.get_string("").unwrap(), r#""C:\new.exe" "%1""#);
+
+        install_in(&root.0, Path::new(r"C:\new.exe")).unwrap();
+
+        let command = CURRENT_USER.open(&command).unwrap();
+        assert!(command.get_string("").is_err());
+        assert!(command.get_string("DelegateExecute").is_ok());
     }
 
     #[test]
@@ -142,7 +185,7 @@ mod tests {
 
         assert!(remove_from(&root.0).unwrap());
 
-        for key in [MENU_KEY, APP_ID_KEY] {
+        for key in [MENU_KEY, APP_ID_KEY, &class_key()] {
             assert!(CURRENT_USER.open(format!(r"{}\{key}", root.0)).is_err());
         }
         assert!(CURRENT_USER.open(&other).is_ok());

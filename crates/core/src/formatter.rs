@@ -30,6 +30,37 @@ pub fn format_document(
     }
 }
 
+/// Combines several files into one text, in the given order.
+///
+/// A single file gives the same result as `format_document`.
+pub fn format_documents(
+    documents: &[ConvertedDocument],
+    output_format: OutputFormat,
+    output_style: OutputStyle,
+) -> String {
+    if let [document] = documents {
+        return format_document(document, output_format, output_style);
+    }
+
+    let format_each = |format: fn(&ConvertedDocument, OutputStyle) -> String| {
+        documents
+            .iter()
+            .map(|document| format(document, output_style))
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    };
+
+    match output_format {
+        OutputFormat::Markdown => format_each(format_markdown),
+        OutputFormat::PlainText => format_each(format_plain_text),
+        OutputFormat::PromptWrappedMarkdown => format!(
+            "I extracted the following content from {} files. Please use it as context.\n\n{}",
+            documents.len(),
+            format_each(wrap_in_document_tag)
+        ),
+    }
+}
+
 fn format_markdown(document: &ConvertedDocument, output_style: OutputStyle) -> String {
     let content = markdown_content(document);
 
@@ -114,12 +145,16 @@ fn format_prompt_wrapped_markdown(
     document: &ConvertedDocument,
     output_style: OutputStyle,
 ) -> String {
+    format!(
+        "I extracted the following content from a file. Please use it as context.\n\n{}",
+        wrap_in_document_tag(document, output_style)
+    )
+}
+
+fn wrap_in_document_tag(document: &ConvertedDocument, output_style: OutputStyle) -> String {
     let formatted = format_markdown(document, output_style);
 
-    format!(
-        "I extracted the following content from a file. Please use it as context.\n\n<document>\n{}\n</document>",
-        formatted.trim()
-    )
+    format!("<document>\n{}\n</document>", formatted.trim())
 }
 
 #[cfg(test)]
@@ -222,6 +257,44 @@ mod tests {
         );
 
         assert!(output.ends_with("<document>\n```rust\nfn main() {}\n```\n</document>"));
+    }
+
+    #[test]
+    fn several_files_are_combined_in_order() {
+        let documents = [
+            document("notes.md", FileType::Text, "Hello\n"),
+            document("main.rs", FileType::Code("rust"), "fn main() {}\n"),
+        ];
+        let format = |format| format_documents(&documents, format, OutputStyle::Clean);
+
+        assert_eq!(
+            format(OutputFormat::Markdown),
+            "# Extracted from: notes.md\n\nHello\n\n# Extracted from: main.rs\n\n```rust\nfn main() {}\n```"
+        );
+        assert_eq!(
+            format(OutputFormat::PlainText),
+            "Extracted from: notes.md\n\nHello\n\nExtracted from: main.rs\n\nfn main() {}"
+        );
+        assert_eq!(
+            format(OutputFormat::PromptWrappedMarkdown),
+            "I extracted the following content from 2 files. Please use it as context.\n\n<document>\n# Extracted from: notes.md\n\nHello\n</document>\n\n<document>\n# Extracted from: main.rs\n\n```rust\nfn main() {}\n```\n</document>"
+        );
+    }
+
+    #[test]
+    fn one_file_is_formatted_the_same_way_as_before() {
+        let documents = [document("notes.md", FileType::Text, "Hello")];
+
+        for format in [
+            OutputFormat::Markdown,
+            OutputFormat::PlainText,
+            OutputFormat::PromptWrappedMarkdown,
+        ] {
+            assert_eq!(
+                format_documents(&documents, format, OutputStyle::Clean),
+                format_document(&documents[0], format, OutputStyle::Clean)
+            );
+        }
     }
 
     #[test]

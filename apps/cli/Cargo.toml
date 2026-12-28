@@ -15,5 +15,9 @@ copy-for-ai-core.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification.workspace = true
+windows.workspace = true
+windows-core.workspace = true
 windows-registry.workspace = true
-windows-sys.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

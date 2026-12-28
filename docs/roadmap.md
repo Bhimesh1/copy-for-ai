@@ -55,7 +55,7 @@ Goal: add Windows-first workflow features.
 
 - [x] Right-click file → Copy for AI
 - [x] Notifications
-- [ ] Copy several selected files together
+- [x] Copy several selected files together
 - [ ] Global hotkey
 - [ ] Entry in the main Windows 11 right-click menu (needs the installer)
 

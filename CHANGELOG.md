@@ -6,6 +6,12 @@ This project follows a simple changelog format.
 
 ## Unreleased
 
+If you are updating from 0.1.0, run `copy-for-ai menu install` again to use the menu with several files.
+
+### Added
+
+- Copy several files together, by selecting them in File Explorer or with `copy-for-ai copy a.md b.md`. Files that cannot be converted are skipped and listed.
+
 ## 0.1.0 - 2026-12-28
 
 The first release: a Windows command and right-click menu that copy files to the clipboard as AI-ready Markdown.
