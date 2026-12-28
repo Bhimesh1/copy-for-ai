@@ -1,13 +1,13 @@
 # Architecture
 
-Copy for AI is designed as a local-first clipboard utility.
+Copy for AI is a local-first clipboard utility written in Rust.
 
 ## Core flow
 
 ```text
-User action
+Right-click menu or command line
   ↓
-File path or clipboard input
+File path
   ↓
 Converter
   ↓
@@ -17,62 +17,58 @@ Token estimator
   ↓
 Clipboard
   ↓
-Notification
+Notification or command output
 ```
 
+## Code layout
+
+| Path | Contents |
+| --- | --- |
+| `crates/core` | Library with the converter, formatter, and token estimator. It has no clipboard or Windows code. |
+| `apps/cli/src/main.rs` | The `copy-for-ai` command |
+| `apps/cli/src/bin/copy-for-ai-menu.rs` | The `copy-for-ai-menu` program, started by the right-click menu |
+| `apps/cli/src/clipboard.rs` | Clipboard layer, used by both programs |
+| `apps/cli/src/explorer_menu.rs` | Adds and removes the right-click menu entry |
+
 ## Main components
-### Desktop app
-
-The desktop app will provide:
-
-- Tray menu
-- Settings UI
-- Drag-and-drop file input
-- Notifications
-- Windows integration hooks
 
 ### Converter
 
-The converter turns supported files into structured text or Markdown.
+The converter turns a supported file into structured text or Markdown.
 
-Initial responsibilities:
-
-- Read file input
-- Detect file type
-- Extract text
-- Return normalized content
+1. `file_type.rs` detects the file type from the file name. Unsupported types are rejected.
+2. `text_decoder.rs` reads text files as UTF-8, UTF-16, or Windows-1252, and rejects binary files.
+3. `pdf.rs` extracts the text of PDFs as Markdown and as plain text.
+4. `converter.rs` returns a `ConvertedDocument`, with a warning if some text may be missing.
 
 ### Formatter
 
-The formatter controls what gets copied.
-
-Output formats may include:
-
-- Markdown
-- Plain text
-- Prompt-wrapped Markdown
+The formatter controls what gets copied. It supports three formats (Markdown, plain text, and prompt-wrapped Markdown) and three styles (clean, compact, and detailed). See [Settings](settings.md).
 
 ### Token estimator
 
-The token estimator gives approximate token counts.
+The token estimator gives an approximate count:
 
-Initial implementation may use a simple approximation:
-
-``estimated tokens = characters / 4``
+```text
+estimated tokens = characters / 4, rounded up
+```
 
 More accurate model-specific tokenizers can be added later.
 
 ### Clipboard layer
 
-The clipboard layer copies the final output to the system clipboard.
+The clipboard layer converts and formats a file, copies the result to the system clipboard, and returns the file name, token estimate, and any warning to show to the user.
+
+### Desktop app (planned)
+
+The desktop app will reuse `crates/core` and provide:
+
+- Tray menu
+- Settings UI
+- Drag-and-drop file input
 
 ## Platform integration
 
-Windows integration will include:
-
-- Context menu
-- Global hotkey
-- Toast notifications
+On Windows, the right-click menu and notifications are in place, and a global hotkey is planned. See [Windows Integration](windows.md).
 
 macOS support may be added later with equivalent platform-specific integrations.
-

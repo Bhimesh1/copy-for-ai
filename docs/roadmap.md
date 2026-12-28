@@ -1,88 +1,84 @@
 # Roadmap
 
-Copy for AI will be built phase by phase.
+Copy for AI is built phase by phase. Parts of later phases can be finished early.
+
+| Phase | Status |
+| --- | --- |
+| 0 - Project foundation | Done |
+| 1 - Core converter | Done |
+| 2 - Clipboard command | Done |
+| 3 - Desktop app | Not started |
+| 4 - Windows integration | Partly done |
+| 5 - OCR and advanced formatting | Partly done |
+| 6 - Packaging and release | Partly done |
 
 ## Phase 0 - Project foundation
 
-- Repository setup
-- Documentation
-- License
-- Contribution guide
-- Code of conduct
-- Security policy
-- GitHub issue templates
-- Pull request template
-- Initial CI workflow
+- [x] Repository setup
+- [x] Documentation
+- [x] License
+- [x] Contribution guide
+- [x] Code of conduct
+- [x] Security policy
+- [x] GitHub issue templates
+- [x] Pull request template
+- [x] Initial CI workflow
 
 ## Phase 1 - Core converter
 
-Goal:
+Goal: convert supported files into Markdown or plain text.
 
-Convert supported files into Markdown or plain text.
+- [x] TXT
+- [x] Markdown
+- [x] Code and data files
+- [x] PDF with selectable text
 
-Initial file types:
-
-- TXT
-- Markdown
-- Code and data files
-- PDF with selectable text
-- Images using OCR later
+Images and scanned PDFs need OCR, which is in phase 5.
 
 ## Phase 2 - Clipboard command
 
-Goal:
+Goal: convert a file and copy the output directly to the clipboard.
 
-Convert a file and copy the output directly to the clipboard.
-
-Example:
-
-```text
-copy-for-ai copy ./example.pdf
-```
+- [x] `copy-for-ai copy ./example.pdf`
 
 ## Phase 3 - Desktop app
 
-Goal:
+Goal: create a lightweight desktop app.
 
-Create a lightweight desktop app with:
-
-* System tray
-* Settings
-* Drag-and-drop file input
-* Toast notifications
+- [ ] System tray
+- [ ] Settings
+- [ ] Drag-and-drop file input
 
 ## Phase 4 - Windows integration
 
-Goal:
+Goal: add Windows-first workflow features.
 
-Add Windows-first workflow features:
-
-* Right-click file → Copy for AI
-* Global hotkey
-* Explorer integration
+- [x] Right-click file → Copy for AI
+- [x] Notifications
+- [ ] Copy several selected files together
+- [ ] Global hotkey
+- [ ] Entry in the main Windows 11 right-click menu (needs the installer)
 
 ## Phase 5 - OCR and advanced formatting
 
-Goal:
+Goal: improve extraction quality.
 
-Improve extraction quality.
-
-- Image OCR
-- Scanned PDF OCR
-- Table handling
-- Metadata controls
-- Output profiles
+- [x] Tables in PDFs, where they can be detected
+- [ ] Image OCR
+- [ ] Scanned PDF OCR
+- [ ] Metadata controls
+- [ ] Output profiles
 
 ## Phase 6 - Packaging and release
 
-Goal:
+Goal: ship installable builds.
 
-Ship installable builds.
-
-- Windows installer
-- GitHub releases
-- Release notes
-- Versioning
+- [x] Windows zip download
+- [x] GitHub releases
+- [x] Release notes
+- [x] Versioning
+- [ ] Windows installer
+- [ ] Code signing
 
 ## Future ideas
 
