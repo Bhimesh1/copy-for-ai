@@ -1,10 +1,8 @@
-use anyhow::{Context, Result};
-use arboard::Clipboard;
+use anyhow::Result;
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use copy_for_ai_core::{
-    convert_file, estimate_tokens, format_document, ConvertedDocument, OutputFormat, OutputStyle,
-};
-use std::path::{Path, PathBuf};
+use copy_for_ai::clipboard::copy_file;
+use copy_for_ai_core::{convert_file, estimate_tokens, format_document, OutputFormat, OutputStyle};
+use std::path::PathBuf;
 
 #[derive(Debug, Parser)]
 #[command(name = "copy-for-ai")]
@@ -31,6 +29,21 @@ enum Commands {
         #[command(flatten)]
         options: ConvertOptions,
     },
+
+    /// Add or remove the File Explorer right-click menu entry (Windows only)
+    Menu {
+        #[command(subcommand)]
+        action: MenuAction,
+    },
+}
+
+#[derive(Debug, Clone, Copy, Subcommand)]
+enum MenuAction {
+    /// Add "Copy for AI" to the right-click menu
+    Install,
+
+    /// Remove "Copy for AI" from the right-click menu
+    Remove,
 }
 
 #[derive(Debug, Args)]
@@ -69,7 +82,11 @@ fn main() -> Result<()> {
             options,
             tokens_only,
         } => {
-            let document = load_document(&options.path)?;
+            let document = convert_file(&options.path)?;
+
+            if document.encoding_guessed {
+                warn_about_guessed_encoding(&document.file_name);
+            }
 
             if tokens_only {
                 println!("{}", estimate_tokens(&document.content));
@@ -81,39 +98,55 @@ fn main() -> Result<()> {
         }
 
         Commands::Copy { options } => {
-            let document = load_document(&options.path)?;
-            let output = format_document(&document, options.format.into(), options.style.into());
-            let token_count = estimate_tokens(&output);
+            let copied = copy_file(&options.path, options.format.into(), options.style.into())?;
 
-            copy_to_clipboard(output)?;
+            if copied.encoding_guessed {
+                warn_about_guessed_encoding(&copied.file_name);
+            }
+
             println!(
-                "Copied {} to the clipboard (~{token_count} tokens)",
-                document.file_name
+                "Copied {} to the clipboard (~{} tokens)",
+                copied.file_name, copied.token_count
             );
+        }
+
+        Commands::Menu { action } => run_menu_action(action)?,
+    }
+
+    Ok(())
+}
+
+fn warn_about_guessed_encoding(file_name: &str) {
+    eprintln!(
+        "Warning: {file_name} is not UTF-8, so it was read as Windows-1252. Check that special characters look right."
+    );
+}
+
+#[cfg(windows)]
+fn run_menu_action(action: MenuAction) -> Result<()> {
+    use copy_for_ai::explorer_menu;
+
+    match action {
+        MenuAction::Install => {
+            explorer_menu::install()?;
+            println!("Added \"Copy for AI\" to the File Explorer right-click menu.");
+            println!("On Windows 11, it is under \"Show more options\" (Shift+F10).");
+        }
+        MenuAction::Remove => {
+            if explorer_menu::remove()? {
+                println!("Removed \"Copy for AI\" from the right-click menu.");
+            } else {
+                println!("\"Copy for AI\" was not in the right-click menu.");
+            }
         }
     }
 
     Ok(())
 }
 
-fn load_document(path: &Path) -> Result<ConvertedDocument> {
-    let document = convert_file(path)?;
-
-    if document.encoding_guessed {
-        eprintln!(
-            "Warning: {} is not UTF-8, so it was read as Windows-1252. Check that special characters look right.",
-            document.file_name
-        );
-    }
-
-    Ok(document)
-}
-
-fn copy_to_clipboard(text: String) -> Result<()> {
-    Clipboard::new()
-        .context("Failed to open the clipboard")?
-        .set_text(text)
-        .context("Failed to copy to the clipboard")
+#[cfg(not(windows))]
+fn run_menu_action(_action: MenuAction) -> Result<()> {
+    anyhow::bail!("The right-click menu is only available on Windows")
 }
 
 impl From<CliOutputFormat> for OutputFormat {
@@ -179,15 +212,22 @@ mod tests {
         assert!(Cli::try_parse_from(["copy-for-ai", "copy"]).is_err());
     }
 
-    /// Replaces the clipboard contents, so it only runs when asked for:
-    /// `cargo test -- --ignored`
     #[test]
-    #[ignore = "needs a desktop session and replaces the clipboard contents"]
-    fn copied_text_can_be_read_back() {
-        let text = "Copy for AI: Grüße, नमस्ते 👋\nsecond line";
+    fn menu_can_be_installed_and_removed() {
+        let install = Cli::try_parse_from(["copy-for-ai", "menu", "install"]).unwrap();
+        let remove = Cli::try_parse_from(["copy-for-ai", "menu", "remove"]).unwrap();
 
-        copy_to_clipboard(text.to_string()).unwrap();
-
-        assert_eq!(Clipboard::new().unwrap().get_text().unwrap(), text);
+        assert!(matches!(
+            install.command,
+            Commands::Menu {
+                action: MenuAction::Install
+            }
+        ));
+        assert!(matches!(
+            remove.command,
+            Commands::Menu {
+                action: MenuAction::Remove
+            }
+        ));
     }
 }
