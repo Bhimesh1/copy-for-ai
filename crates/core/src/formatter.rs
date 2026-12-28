@@ -55,7 +55,7 @@ fn format_markdown(document: &ConvertedDocument, output_style: OutputStyle) -> S
 }
 
 fn format_plain_text(document: &ConvertedDocument, output_style: OutputStyle) -> String {
-    let content = trim_content(&document.content);
+    let content = trim_content(document.plain_text.as_ref().unwrap_or(&document.content));
 
     match output_style {
         OutputStyle::Compact => content.to_string(),
@@ -83,7 +83,7 @@ fn markdown_content(document: &ConvertedDocument) -> String {
     let content = trim_content(&document.content);
 
     match document.file_type {
-        FileType::Text => content.to_string(),
+        FileType::Text | FileType::Pdf => content.to_string(),
         FileType::Code(language) => {
             let fence = "`".repeat(longest_backtick_run(content).max(2) + 1);
             format!("{fence}{language}\n{content}\n{fence}")
@@ -133,8 +133,9 @@ mod tests {
             file_name: file_name.to_string(),
             file_extension: file_name.rsplit_once('.').map(|(_, end)| end.to_string()),
             file_type,
-            encoding_guessed: false,
             content: content.to_string(),
+            plain_text: None,
+            warning: None,
         }
     }
 
@@ -183,6 +184,21 @@ mod tests {
         assert_eq!(
             format_document(&document, OutputFormat::PlainText, OutputStyle::Compact),
             "    x = 1\n    y = 2"
+        );
+    }
+
+    #[test]
+    fn plain_text_version_is_used_only_for_plain_text() {
+        let mut document = document("report.pdf", FileType::Pdf, "# Title");
+        document.plain_text = Some("Title".to_string());
+
+        assert_eq!(
+            format_document(&document, OutputFormat::PlainText, OutputStyle::Compact),
+            "Title"
+        );
+        assert_eq!(
+            format_document(&document, OutputFormat::Markdown, OutputStyle::Compact),
+            "# Title"
         );
     }
 
