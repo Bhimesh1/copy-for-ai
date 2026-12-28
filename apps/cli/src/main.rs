@@ -42,6 +42,25 @@ enum Commands {
         #[command(subcommand)]
         action: MenuAction,
     },
+
+    /// Turn the keyboard shortcut for File Explorer on or off (Windows only)
+    Hotkey {
+        #[command(subcommand)]
+        action: HotkeyAction,
+    },
+}
+
+#[derive(Debug, Clone, Subcommand)]
+enum HotkeyAction {
+    /// Turn on the shortcut, now and whenever you sign in
+    Install {
+        /// Ctrl, Alt, Shift, or Win, then a letter, a number, or F1 to F12
+        #[arg(long, default_value = "Ctrl+Alt+C")]
+        keys: String,
+    },
+
+    /// Turn off the shortcut
+    Remove,
 }
 
 #[derive(Debug, Clone, Copy, Subcommand)]
@@ -127,6 +146,8 @@ fn main() -> Result<()> {
         }
 
         Commands::Menu { action } => run_menu_action(action)?,
+
+        Commands::Hotkey { action } => run_hotkey_action(action)?,
     }
 
     Ok(())
@@ -162,7 +183,35 @@ fn run_menu_action(action: MenuAction) -> Result<()> {
 
 #[cfg(not(windows))]
 fn run_menu_action(_action: MenuAction) -> Result<()> {
-    anyhow::bail!("The right-click menu is only available on Windows")
+    bail!("The right-click menu is only available on Windows")
+}
+
+#[cfg(windows)]
+fn run_hotkey_action(action: HotkeyAction) -> Result<()> {
+    use copy_for_ai::hotkey::{self, Hotkey};
+
+    match action {
+        HotkeyAction::Install { keys } => {
+            let hotkey: Hotkey = keys.parse()?;
+            hotkey::install(hotkey)?;
+            println!("Select files in File Explorer and press {hotkey} to copy them.");
+            println!("The shortcut also starts when you sign in.");
+        }
+        HotkeyAction::Remove => {
+            if hotkey::remove()? {
+                println!("Turned off the shortcut.");
+            } else {
+                println!("The shortcut was not turned on.");
+            }
+        }
+    }
+
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn run_hotkey_action(_action: HotkeyAction) -> Result<()> {
+    bail!("The shortcut is only available on Windows")
 }
 
 impl From<CliOutputFormat> for OutputFormat {
@@ -228,6 +277,25 @@ mod tests {
     #[test]
     fn copy_requires_a_file() {
         assert!(Cli::try_parse_from(["copy-for-ai", "copy"]).is_err());
+    }
+
+    #[test]
+    fn hotkey_has_a_default_that_can_be_changed() {
+        for (arguments, expected) in [
+            (vec!["install"], "Ctrl+Alt+C"),
+            (vec!["install", "--keys", "win+f2"], "win+f2"),
+        ] {
+            let cli = Cli::try_parse_from(["copy-for-ai", "hotkey"].into_iter().chain(arguments))
+                .unwrap();
+
+            let Commands::Hotkey {
+                action: HotkeyAction::Install { keys },
+            } = cli.command
+            else {
+                panic!("expected the hotkey install command");
+            };
+            assert_eq!(keys, expected);
+        }
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 Copy for AI should be simple by default and configurable for power users.
 
-There is no settings screen or settings file yet. The `convert` and `copy` commands take the options below. The right-click menu always uses the defaults.
+There is no settings screen or settings file yet. The `convert` and `copy` commands take the options below. The right-click menu and the keyboard shortcut always use the defaults.
 
 ## Output format
 
@@ -33,6 +33,12 @@ For example:
 With several files, the style applies to each file. `compact` leaves out the file names, so use `clean` or `detailed` if the AI tool needs to tell the files apart. `prompt` adds the prompt once and wraps each file separately.
 
 The full file path is never included.
+
+## Keyboard shortcut
+
+Set with `hotkey install --keys`. The default is `Ctrl+Alt+C`.
+
+Use Ctrl, Alt, Shift, or Win, followed by a letter, a number, or F1 to F12, such as `Ctrl+Shift+F9`. At least one of Ctrl, Alt, or Win is needed.
 
 ## Planned
 

@@ -73,7 +73,9 @@ To remove the entry:
 .\target\release\copy-for-ai.exe menu remove
 ```
 
-See [Windows Integration](windows.md) for how it works.
+If the keyboard shortcut is on, run `hotkey remove` before you build again, because Windows locks the running program.
+
+See [Windows Integration](windows.md) for how both work.
 
 ## Checks
 

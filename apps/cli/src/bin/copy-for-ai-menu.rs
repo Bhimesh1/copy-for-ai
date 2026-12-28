@@ -1,5 +1,6 @@
-//! Started by the File Explorer menu entry. It is a separate program because
-//! the `copy-for-ai` command would open a console window.
+//! Started by the File Explorer menu entry, and runs in the background for the
+//! hotkey. It is a separate program because the `copy-for-ai` command would open
+//! a console window.
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -10,16 +11,17 @@ fn main() {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("The right-click menu is only available on Windows.");
+    eprintln!("The right-click menu and hotkey are only available on Windows.");
     std::process::exit(1);
 }
 
 #[cfg(windows)]
 mod windows_app {
     use anyhow::Result;
+    use copy_for_ai::app_id::{APP_ID, APP_NAME};
     use copy_for_ai::clipboard::{copy_files, CopiedFiles};
-    use copy_for_ai::explorer_menu::APP_ID;
     use copy_for_ai::explorer_selection::{is_server_argument, receive_files};
+    use copy_for_ai::hotkey;
     use copy_for_ai_core::{OutputFormat, OutputStyle};
     use std::path::PathBuf;
     use tauri_winrt_notification::Toast;
@@ -29,47 +31,63 @@ mod windows_app {
     };
 
     pub fn run() {
-        match copy_selected_files() {
-            Ok(Some(copied)) => show_success(&copied),
-            Ok(None) => {}
-            Err(error) => {
-                show_error(&format!("{error:#}"));
-                std::process::exit(1);
-            }
+        if let Err(error) = run_command() {
+            show_error(&format!("{error:#}"));
+            std::process::exit(1);
         }
     }
 
-    /// Returns `None` if File Explorer did not send any files.
-    fn copy_selected_files() -> Result<Option<CopiedFiles>> {
-        let mut paths: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    fn run_command() -> Result<()> {
+        let arguments: Vec<_> = std::env::args_os().skip(1).collect();
+        let text = |index: usize| arguments.get(index).and_then(|value| value.to_str());
 
-        if let [argument] = paths.as_slice() {
-            if argument.to_str().is_some_and(is_server_argument) {
-                match receive_files()? {
-                    Some(files) => paths = files,
-                    None => return Ok(None),
-                }
-            }
+        if text(0) == Some(hotkey::ARGUMENT) {
+            return hotkey::run(text(1).unwrap_or_default().parse()?, copy_selection);
         }
 
-        copy_files(&paths, OutputFormat::Markdown, OutputStyle::Clean).map(Some)
+        if arguments.len() == 1 && text(0).is_some_and(is_server_argument) {
+            return match receive_files()? {
+                Some(files) => copy(&files),
+                // File Explorer did not send any files.
+                None => Ok(()),
+            };
+        }
+
+        copy(&arguments.iter().map(PathBuf::from).collect::<Vec<_>>())
     }
 
-    fn show_success(copied: &CopiedFiles) {
-        let mut toast = Toast::new(APP_ID)
-            .title("Copied for AI")
-            .text1(&format!(
-                "{} (~{} tokens)",
-                copied.description(),
-                copied.token_count
-            ))
-            .sound(None);
+    /// Handles the hotkey, which must keep working after an error.
+    fn copy_selection(files: Result<Vec<PathBuf>>) {
+        let result = files.and_then(|files| {
+            if files.is_empty() {
+                show_notification("Nothing copied", "Select one or more files first.", None);
+                return Ok(());
+            }
 
-        if let Some(problems) = describe_problems(copied) {
-            toast = toast.text2(&problems);
+            copy(&files)
+        });
+
+        if let Err(error) = result {
+            show_error(&format!("{error:#}"));
+        }
+    }
+
+    fn copy(files: &[PathBuf]) -> Result<()> {
+        let copied = copy_files(files, OutputFormat::Markdown, OutputStyle::Clean)?;
+        let summary = format!("{} (~{} tokens)", copied.description(), copied.token_count);
+
+        show_notification("Copied for AI", &summary, describe_problems(&copied));
+        Ok(())
+    }
+
+    fn show_notification(title: &str, text: &str, details: Option<String>) {
+        let mut toast = Toast::new(APP_ID).title(title).text1(text).sound(None);
+
+        if let Some(details) = details {
+            toast = toast.text2(&details);
         }
 
-        // The files are already copied, so a failed notification is not an error.
+        // Notifications can be turned off, so this is not an error.
         let _ = toast.show();
     }
 
@@ -99,7 +117,7 @@ mod windows_app {
             MessageBoxW(
                 None,
                 &HSTRING::from(message),
-                &HSTRING::from("Copy for AI"),
+                &HSTRING::from(APP_NAME),
                 MB_OK | MB_ICONERROR | MB_SETFOREGROUND,
             );
         }

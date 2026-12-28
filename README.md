@@ -4,11 +4,11 @@ Copy for AI is a local-first desktop utility that converts files into AI-ready M
 
 The goal is simple:
 
-> Right-click a file, convert it into clean AI-ready context, and paste it into ChatGPT, Claude, Cursor, or any other AI tool.
+> Right-click a file or press a shortcut, convert it into clean AI-ready context, and paste it into ChatGPT, Claude, Cursor, or any other AI tool.
 
 ## Current status
 
-This project is in early development, and Windows is the first target platform. You can convert files from the File Explorer right-click menu or the command line. There is no settings screen or hotkey yet.
+This project is in early development, and Windows is the first target platform. You can convert files from the File Explorer right-click menu, with a keyboard shortcut, or from the command line. There is no settings screen yet.
 
 ## Install (Windows)
 
@@ -23,7 +23,9 @@ This project is in early development, and Windows is the first target platform. 
 
 Now right-click a file and choose **Copy for AI**. On Windows 11, it is under **Show more options** (or press Shift+F10).
 
-To uninstall, run `.\copy-for-ai.exe menu remove` and delete the folder.
+To uninstall, run `.\copy-for-ai.exe menu remove` and `.\copy-for-ai.exe hotkey remove`, then delete the folder.
+
+To update, run `.\copy-for-ai.exe hotkey remove` if you use the keyboard shortcut, replace the files, and run the `install` commands again.
 
 ## Supported files
 
@@ -43,6 +45,28 @@ Right-click a file and choose **Copy for AI**. The file is copied as Markdown, a
 You can also select several files first. They are copied together, sorted by name, each under its own file name. Files that cannot be read are skipped and listed in the notification.
 
 The menu entry points to the folder you installed it from. If you move the programs, run `menu install` again from the new location.
+
+## Keyboard shortcut
+
+The shortcut is off until you turn it on:
+
+```powershell
+.\copy-for-ai.exe hotkey install
+```
+
+Then select one or more files in File Explorer or on the desktop and press **Ctrl+Alt+C**. To use other keys, add them:
+
+```powershell
+.\copy-for-ai.exe hotkey install --keys Ctrl+Shift+F9
+```
+
+The shortcut starts when you sign in. It only works while File Explorer or the desktop is active, so the same keys keep working in your other programs.
+
+To turn it off:
+
+```powershell
+.\copy-for-ai.exe hotkey remove
+```
 
 ## Command line
 
@@ -81,8 +105,8 @@ See [`docs/settings.md`](docs/settings.md) for what each one does.
 
 ## Planned features
 
-- Global hotkey
 - OCR for images, screenshots, and scanned PDFs
+- PDF context: structure, fonts, layout, and descriptions of images
 - Desktop app with settings for formatting, metadata, OCR, and clipboard behavior
 - Windows installer
 

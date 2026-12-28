@@ -8,11 +8,11 @@ Available now:
 
 - Right-click menu for one or more files
 - Clipboard copy
+- Keyboard shortcut
 - Notifications
 
 Planned:
 
-- Global hotkey
 - System tray app
 - Drag-and-drop file conversion
 
@@ -44,10 +44,18 @@ Convert → copy to clipboard → show notification
 
 The converted text replaces what was on the clipboard. It is not saved to a file.
 
-## Hotkey (planned)
+## Keyboard shortcut
 
 ```text
-Select file → press hotkey → copied for AI
+Select files → press Ctrl+Alt+C → copied for AI
 ```
 
-The exact hotkey will be configurable.
+`copy-for-ai hotkey install` turns it on for the current user, and `copy-for-ai hotkey remove` turns it off. `--keys` sets a different shortcut.
+
+The command adds `copy-for-ai-menu.exe --hotkey` to the programs that start when you sign in, and starts it right away. It runs in the background without a window and takes the shortcut only while File Explorer or the desktop is active. On many keyboards, Ctrl+Alt is the same as AltGr, so taking it everywhere would stop some people from typing certain letters.
+
+Current limits:
+
+- It does not work in the "Open" and "Save" windows of other programs.
+- The program file is in use while the shortcut is on. Run `hotkey remove` before you replace, move, or rebuild it.
+- If you turn the program off under Startup apps in Windows Settings, the shortcut does not start when you sign in.

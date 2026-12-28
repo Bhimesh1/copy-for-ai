@@ -5,7 +5,7 @@ Copy for AI is a local-first clipboard utility written in Rust.
 ## Core flow
 
 ```text
-Right-click menu or command line
+Right-click menu, keyboard shortcut, or command line
   ↓
 File paths
   ↓
@@ -26,10 +26,12 @@ Notification or command output
 | --- | --- |
 | `crates/core` | Library with the converter, formatter, and token estimator. It has no clipboard or Windows code. |
 | `apps/cli/src/main.rs` | The `copy-for-ai` command |
-| `apps/cli/src/bin/copy-for-ai-menu.rs` | The `copy-for-ai-menu` program, started by the right-click menu |
+| `apps/cli/src/bin/copy-for-ai-menu.rs` | The `copy-for-ai-menu` program, started by the right-click menu and the keyboard shortcut |
 | `apps/cli/src/clipboard.rs` | Clipboard layer, used by both programs |
 | `apps/cli/src/explorer_menu.rs` | Adds and removes the right-click menu entry |
-| `apps/cli/src/explorer_selection.rs` | Receives the selected files from File Explorer |
+| `apps/cli/src/explorer_selection.rs` | Receives the selected files from the right-click menu |
+| `apps/cli/src/hotkey.rs` | Turns the keyboard shortcut on and off, and waits for it |
+| `apps/cli/src/explorer_window.rs` | Reads the selected files from the active File Explorer window |
 
 ## Main components
 
@@ -70,6 +72,6 @@ The desktop app will reuse `crates/core` and provide:
 
 ## Platform integration
 
-On Windows, the right-click menu and notifications are in place, and a global hotkey is planned. See [Windows Integration](windows.md).
+On Windows, the right-click menu, the keyboard shortcut, and notifications are in place. See [Windows Integration](windows.md).
 
 macOS support may be added later with equivalent platform-specific integrations.

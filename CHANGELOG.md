@@ -11,6 +11,7 @@ If you are updating from 0.1.0, run `copy-for-ai menu install` again to use the 
 ### Added
 
 - Copy several files together, by selecting them in File Explorer or with `copy-for-ai copy a.md b.md`. Files that cannot be converted are skipped and listed.
+- A keyboard shortcut that copies the files selected in File Explorer, turned on with `copy-for-ai hotkey install`. The default is Ctrl+Alt+C.
 
 ## 0.1.0 - 2026-12-28
 
