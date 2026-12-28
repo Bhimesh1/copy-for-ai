@@ -78,6 +78,25 @@ Token estimate only:
 cargo run -p copy-for-ai -- convert ./examples/example.md --tokens-only
 ```
 
+## Right-click menu (Windows)
+
+Build the programs, then add **Copy for AI** to the File Explorer right-click menu:
+
+```powershell
+cargo build --release
+.\target\release\copy-for-ai.exe menu install
+```
+
+Right-click a file and choose **Copy for AI**. On Windows 11, it is under **Show more options** (or press Shift+F10). A notification confirms the copy.
+
+The menu entry points to the folder you installed it from. If you move the programs, run `menu install` again from the new location.
+
+To remove the entry:
+
+```powershell
+.\target\release\copy-for-ai.exe menu remove
+```
+
 ## Roadmap
 
 See [`docs/roadmap.md`](docs/roadmap.md).
