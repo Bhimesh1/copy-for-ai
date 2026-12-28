@@ -12,6 +12,21 @@ This project is in early development.
 
 The first target platform is Windows.
 
+## Install (Windows)
+
+1. Download the `windows-x64.zip` file from the [latest release](https://github.com/Bhimesh1/copy-for-ai/releases/latest).
+2. Right-click the zip, choose **Properties**, tick **Unblock** if it is shown, and click **OK**. The programs are not code-signed yet, so Windows may otherwise warn you when they start.
+3. Extract the zip to a folder you will keep, such as `C:\Tools`.
+4. Open a terminal in the extracted folder and add the right-click menu entry:
+
+   ```powershell
+   .\copy-for-ai.exe menu install
+   ```
+
+Now right-click a file and choose **Copy for AI**. On Windows 11, it is under **Show more options** (or press Shift+F10).
+
+To uninstall, run `.\copy-for-ai.exe menu remove` and delete the folder.
+
 ## Planned features
 
 - Convert scanned PDFs using OCR
@@ -82,7 +97,7 @@ cargo run -p copy-for-ai -- convert ./examples/example.md --tokens-only
 
 ## Right-click menu (Windows)
 
-Build the programs, then add **Copy for AI** to the File Explorer right-click menu:
+To use the menu with your own build, build the programs and add the entry:
 
 ```powershell
 cargo build --release

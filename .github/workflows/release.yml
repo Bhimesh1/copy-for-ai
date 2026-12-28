@@ -1,0 +1,51 @@
+name: Release
+
+# Push a version tag, such as v0.1.0, to build a draft release.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows release
+    runs-on: windows-latest
+
+    env:
+      TAG: ${{ github.ref_name }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Check that the tag matches the version
+        shell: pwsh
+        run: |
+          $packages = (cargo metadata --format-version 1 --no-deps --locked | ConvertFrom-Json).packages
+          $version = ($packages | Where-Object name -eq 'copy-for-ai').version
+          if ($env:TAG -ne "v$version") {
+            throw "The tag is $env:TAG, but the version in Cargo.toml is $version"
+          }
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      - name: Build the package
+        shell: pwsh
+        run: ./scripts/package-windows.ps1
+
+      - name: Create a draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem dist/*.zip, dist/*.sha256
+          gh release create $env:TAG $files --draft --verify-tag --title "Copy for AI $env:TAG" --notes-file dist/release-notes.md
