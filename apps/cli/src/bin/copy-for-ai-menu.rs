@@ -16,19 +16,22 @@ fn main() {
 
 #[cfg(windows)]
 mod windows_app {
-    use anyhow::{Context, Result};
-    use copy_for_ai::clipboard::{copy_file, CopiedFile};
+    use anyhow::Result;
+    use copy_for_ai::clipboard::{copy_files, CopiedFiles};
     use copy_for_ai::explorer_menu::APP_ID;
+    use copy_for_ai::explorer_selection::{is_server_argument, receive_files};
     use copy_for_ai_core::{OutputFormat, OutputStyle};
     use std::path::PathBuf;
     use tauri_winrt_notification::Toast;
-    use windows_sys::Win32::UI::WindowsAndMessaging::{
+    use windows::core::HSTRING;
+    use windows::Win32::UI::WindowsAndMessaging::{
         MessageBoxW, MB_ICONERROR, MB_OK, MB_SETFOREGROUND,
     };
 
     pub fn run() {
-        match copy_selected_file() {
-            Ok(copied) => show_success(&copied),
+        match copy_selected_files() {
+            Ok(Some(copied)) => show_success(&copied),
+            Ok(None) => {}
             Err(error) => {
                 show_error(&format!("{error:#}"));
                 std::process::exit(1);
@@ -36,49 +39,69 @@ mod windows_app {
         }
     }
 
-    fn copy_selected_file() -> Result<CopiedFile> {
-        let path = std::env::args_os()
-            .nth(1)
-            .map(PathBuf::from)
-            .context("No file was selected")?;
+    /// Returns `None` if File Explorer did not send any files.
+    fn copy_selected_files() -> Result<Option<CopiedFiles>> {
+        let mut paths: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
 
-        copy_file(&path, OutputFormat::Markdown, OutputStyle::Clean)
+        if let [argument] = paths.as_slice() {
+            if argument.to_str().is_some_and(is_server_argument) {
+                match receive_files()? {
+                    Some(files) => paths = files,
+                    None => return Ok(None),
+                }
+            }
+        }
+
+        copy_files(&paths, OutputFormat::Markdown, OutputStyle::Clean).map(Some)
     }
 
-    fn show_success(copied: &CopiedFile) {
+    fn show_success(copied: &CopiedFiles) {
         let mut toast = Toast::new(APP_ID)
             .title("Copied for AI")
             .text1(&format!(
                 "{} (~{} tokens)",
-                copied.file_name, copied.token_count
+                copied.description(),
+                copied.token_count
             ))
             .sound(None);
 
-        if let Some(warning) = &copied.warning {
-            toast = toast.text2(&format!("Warning: {warning}."));
+        if let Some(problems) = describe_problems(copied) {
+            toast = toast.text2(&problems);
         }
 
-        // The file is already copied, so a failed notification is not an error.
+        // The files are already copied, so a failed notification is not an error.
         let _ = toast.show();
+    }
+
+    fn describe_problems(copied: &CopiedFiles) -> Option<String> {
+        let mut problems = Vec::new();
+
+        if !copied.skipped.is_empty() {
+            let names: Vec<_> = copied
+                .skipped
+                .iter()
+                .map(|file| file.file_name.as_str())
+                .collect();
+            problems.push(format!("Skipped: {}.", names.join(", ")));
+        }
+
+        for warning in &copied.warnings {
+            problems.push(format!("Warning: {warning}."));
+        }
+
+        (!problems.is_empty()).then(|| problems.join("\n"))
     }
 
     /// Uses a message box because notifications can be turned off or missed.
     fn show_error(message: &str) {
-        let text = to_wide(message);
-        let title = to_wide("Copy for AI");
-
         // SAFETY: both strings are null-terminated and outlive the call.
         unsafe {
             MessageBoxW(
-                std::ptr::null_mut(),
-                text.as_ptr(),
-                title.as_ptr(),
+                None,
+                &HSTRING::from(message),
+                &HSTRING::from("Copy for AI"),
                 MB_OK | MB_ICONERROR | MB_SETFOREGROUND,
             );
         }
-    }
-
-    fn to_wide(text: &str) -> Vec<u16> {
-        text.encode_utf16().chain(Some(0)).collect()
     }
 }

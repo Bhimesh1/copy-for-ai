@@ -30,6 +30,8 @@ For example:
 .\copy-for-ai.exe copy report.pdf --format prompt --style detailed
 ```
 
+With several files, the style applies to each file. `compact` leaves out the file names, so use `clean` or `detailed` if the AI tool needs to tell the files apart. `prompt` adds the prompt once and wraps each file separately.
+
 The full file path is never included.
 
 ## Planned

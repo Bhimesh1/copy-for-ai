@@ -1,6 +1,6 @@
-use anyhow::Result;
+use anyhow::{bail, Result};
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use copy_for_ai::clipboard::copy_file;
+use copy_for_ai::clipboard::copy_files;
 use copy_for_ai_core::{convert_file, estimate_tokens, format_document, OutputFormat, OutputStyle};
 use std::path::PathBuf;
 
@@ -16,6 +16,9 @@ struct Cli {
 enum Commands {
     /// Convert a file and print the result
     Convert {
+        /// File to convert
+        path: PathBuf,
+
         #[command(flatten)]
         options: ConvertOptions,
 
@@ -24,8 +27,12 @@ enum Commands {
         tokens_only: bool,
     },
 
-    /// Convert a file and copy the result to the clipboard
+    /// Convert one or more files and copy the result to the clipboard
     Copy {
+        /// Files to convert, in the order they should appear
+        #[arg(required = true)]
+        paths: Vec<PathBuf>,
+
         #[command(flatten)]
         options: ConvertOptions,
     },
@@ -48,9 +55,6 @@ enum MenuAction {
 
 #[derive(Debug, Args)]
 struct ConvertOptions {
-    /// File to convert
-    path: PathBuf,
-
     /// Output format
     #[arg(long, value_enum, default_value_t = CliOutputFormat::Markdown)]
     format: CliOutputFormat,
@@ -79,10 +83,11 @@ fn main() -> Result<()> {
 
     match cli.command {
         Commands::Convert {
+            path,
             options,
             tokens_only,
         } => {
-            let document = convert_file(&options.path)?;
+            let document = convert_file(&path)?;
 
             print_warning(document.warning.as_deref());
 
@@ -95,15 +100,30 @@ fn main() -> Result<()> {
             println!("{output}");
         }
 
-        Commands::Copy { options } => {
-            let copied = copy_file(&options.path, options.format.into(), options.style.into())?;
+        Commands::Copy { paths, options } => {
+            let copied = copy_files(&paths, options.format.into(), options.style.into())?;
 
-            print_warning(copied.warning.as_deref());
+            for warning in &copied.warnings {
+                print_warning(Some(warning));
+            }
 
             println!(
                 "Copied {} to the clipboard (~{} tokens)",
-                copied.file_name, copied.token_count
+                copied.description(),
+                copied.token_count
             );
+
+            if !copied.skipped.is_empty() {
+                for file in &copied.skipped {
+                    eprintln!("Skipped {}: {}", file.file_name, file.reason);
+                }
+
+                bail!(
+                    "{} of {} files could not be copied",
+                    copied.skipped.len(),
+                    paths.len()
+                );
+            }
         }
 
         Commands::Menu { action } => run_menu_action(action)?,
@@ -173,21 +193,22 @@ mod tests {
     fn copy_uses_clean_markdown_by_default() {
         let cli = Cli::try_parse_from(["copy-for-ai", "copy", "notes.md"]).unwrap();
 
-        let Commands::Copy { options } = cli.command else {
+        let Commands::Copy { paths, options } = cli.command else {
             panic!("expected the copy command");
         };
 
-        assert_eq!(options.path, PathBuf::from("notes.md"));
+        assert_eq!(paths, [PathBuf::from("notes.md")]);
         assert!(matches!(options.format, CliOutputFormat::Markdown));
         assert!(matches!(options.style, CliOutputStyle::Clean));
     }
 
     #[test]
-    fn copy_accepts_format_and_style() {
+    fn copy_accepts_several_files_with_format_and_style() {
         let cli = Cli::try_parse_from([
             "copy-for-ai",
             "copy",
             "notes.md",
+            "main.rs",
             "--format",
             "prompt",
             "--style",
@@ -195,10 +216,11 @@ mod tests {
         ])
         .unwrap();
 
-        let Commands::Copy { options } = cli.command else {
+        let Commands::Copy { paths, options } = cli.command else {
             panic!("expected the copy command");
         };
 
+        assert_eq!(paths, [PathBuf::from("notes.md"), PathBuf::from("main.rs")]);
         assert!(matches!(options.format, CliOutputFormat::Prompt));
         assert!(matches!(options.style, CliOutputStyle::Compact));
     }

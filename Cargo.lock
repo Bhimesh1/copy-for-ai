@@ -238,8 +238,10 @@ dependencies = [
  "clap",
  "copy-for-ai-core",
  "tauri-winrt-notification",
+ "tempfile",
+ "windows",
+ "windows-core",
  "windows-registry",
- "windows-sys",
 ]
 
 [[package]]

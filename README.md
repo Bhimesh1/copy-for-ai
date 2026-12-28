@@ -40,6 +40,8 @@ Images and scanned or password-protected PDFs are not supported yet. If some of 
 
 Right-click a file and choose **Copy for AI**. The file is copied as Markdown, and a notification shows its estimated token count.
 
+You can also select several files first. They are copied together, sorted by name, each under its own file name. Files that cannot be read are skipped and listed in the notification.
+
 The menu entry points to the folder you installed it from. If you move the programs, run `menu install` again from the new location.
 
 ## Command line
@@ -50,6 +52,12 @@ Convert a file and copy the result to the clipboard:
 
 ```powershell
 .\copy-for-ai.exe copy report.pdf
+```
+
+Copy several files together, in the order you list them:
+
+```powershell
+.\copy-for-ai.exe copy main.rs lib.rs notes.md
 ```
 
 Convert a file and print the result instead:
@@ -73,7 +81,6 @@ See [`docs/settings.md`](docs/settings.md) for what each one does.
 
 ## Planned features
 
-- Copy several selected files together
 - Global hotkey
 - OCR for images, screenshots, and scanned PDFs
 - Desktop app with settings for formatting, metadata, OCR, and clipboard behavior

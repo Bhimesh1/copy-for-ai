@@ -7,7 +7,7 @@ Copy for AI is a local-first clipboard utility written in Rust.
 ```text
 Right-click menu or command line
   ↓
-File path
+File paths
   ↓
 Converter
   ↓
@@ -29,6 +29,7 @@ Notification or command output
 | `apps/cli/src/bin/copy-for-ai-menu.rs` | The `copy-for-ai-menu` program, started by the right-click menu |
 | `apps/cli/src/clipboard.rs` | Clipboard layer, used by both programs |
 | `apps/cli/src/explorer_menu.rs` | Adds and removes the right-click menu entry |
+| `apps/cli/src/explorer_selection.rs` | Receives the selected files from File Explorer |
 
 ## Main components
 
@@ -57,7 +58,7 @@ More accurate model-specific tokenizers can be added later.
 
 ### Clipboard layer
 
-The clipboard layer converts and formats a file, copies the result to the system clipboard, and returns the file name, token estimate, and any warning to show to the user.
+The clipboard layer converts and combines the files, copies the result to the system clipboard, and returns the file names, token estimate, warnings, and skipped files to show to the user.
 
 ### Desktop app (planned)
 
