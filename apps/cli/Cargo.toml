@@ -1,6 +1,6 @@
 [package]
 name = "copy-for-ai"
-version = "0.1.0"
+version = "0.2.0"
 default-run = "copy-for-ai"
 edition.workspace = true
 license.workspace = true
