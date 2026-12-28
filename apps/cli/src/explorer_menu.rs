@@ -3,19 +3,16 @@
 //! Everything is registered for the current user only, so no administrator
 //! rights are needed.
 
+use crate::app_id::{self, APP_NAME};
 use crate::explorer_selection::CLASS_ID;
-use anyhow::{bail, Context, Result};
-use std::path::{Path, PathBuf};
+use crate::helper::find_helper;
+use crate::hotkey;
+use anyhow::{Context, Result};
+use std::path::Path;
 use windows_registry::CURRENT_USER;
 
-/// Identifies the app to Windows, which shows `APP_NAME` on its notifications.
-pub const APP_ID: &str = "CopyForAI";
-const APP_NAME: &str = "Copy for AI";
-
-const HELPER_FILE_NAME: &str = "copy-for-ai-menu.exe";
 const CLASSES_KEY: &str = r"Software\Classes";
 const MENU_KEY: &str = r"*\shell\CopyForAI";
-const APP_ID_KEY: &str = r"AppUserModelId\CopyForAI";
 
 /// The program that Windows starts to receive the selected files.
 fn class_key() -> String {
@@ -29,22 +26,19 @@ pub fn install() -> Result<()> {
 
 /// Removes the menu entry. Returns false if it was not installed.
 pub fn remove() -> Result<bool> {
-    remove_from(CLASSES_KEY)
-}
+    let removed = remove_from(CLASSES_KEY)?;
 
-fn find_helper() -> Result<PathBuf> {
-    let helper = std::env::current_exe()
-        .context("Failed to find the location of this program")?
-        .with_file_name(HELPER_FILE_NAME);
-
-    if !helper.is_file() {
-        bail!(
-            "{} was not found. It must be in the same folder as this program; `cargo build` creates both.",
-            helper.display()
-        );
+    if !hotkey::is_installed() {
+        app_id::unregister(CLASSES_KEY).context("Failed to remove the notification settings")?;
     }
 
-    Ok(helper)
+    Ok(removed)
+}
+
+pub(crate) fn is_installed() -> bool {
+    CURRENT_USER
+        .open(format!(r"{CLASSES_KEY}\{MENU_KEY}"))
+        .is_ok()
 }
 
 fn install_in(classes_key: &str, helper: &Path) -> Result<()> {
@@ -53,9 +47,7 @@ fn install_in(classes_key: &str, helper: &Path) -> Result<()> {
         .context("The program's folder name contains unsupported characters")?;
 
     let write_keys = || -> windows_registry::Result<()> {
-        CURRENT_USER
-            .create(format!(r"{classes_key}\{APP_ID_KEY}"))?
-            .set_string("DisplayName", APP_NAME)?;
+        app_id::register(classes_key)?;
 
         let class = CURRENT_USER.create(format!(r"{classes_key}\{}", class_key()))?;
         class.set_string("", APP_NAME)?;
@@ -80,7 +72,7 @@ fn install_in(classes_key: &str, helper: &Path) -> Result<()> {
 fn remove_from(classes_key: &str) -> Result<bool> {
     let mut removed = false;
 
-    for key in [MENU_KEY, APP_ID_KEY, &class_key()] {
+    for key in [MENU_KEY, &class_key()] {
         let path = format!(r"{classes_key}\{key}");
 
         if CURRENT_USER.open(&path).is_ok() {
@@ -185,7 +177,7 @@ mod tests {
 
         assert!(remove_from(&root.0).unwrap());
 
-        for key in [MENU_KEY, APP_ID_KEY, &class_key()] {
+        for key in [MENU_KEY, &class_key()] {
             assert!(CURRENT_USER.open(format!(r"{}\{key}", root.0)).is_err());
         }
         assert!(CURRENT_USER.open(&other).is_ok());

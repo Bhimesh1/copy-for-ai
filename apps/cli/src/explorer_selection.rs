@@ -74,14 +74,20 @@ fn receive_files_as(class_id: &GUID, timeout_ms: u32) -> Result<Option<Vec<PathB
     };
 
     let mut files = files?;
-    // Explorer starts with the file that was clicked, which looks random.
+    sort_by_name(&mut files);
+
+    Ok(Some(files))
+}
+
+/// Sorts like File Explorer does, with "2.txt" before "10.txt".
+///
+/// Explorer itself starts with the file that was clicked, which looks random.
+pub(crate) fn sort_by_name(files: &mut [PathBuf]) {
     files.sort_by(|a, b| {
         let (a, b) = (HSTRING::from(a.as_path()), HSTRING::from(b.as_path()));
         // SAFETY: both strings are null-terminated and outlive the call.
         unsafe { StrCmpLogicalW(&a, &b) }.cmp(&0)
     });
-
-    Ok(Some(files))
 }
 
 /// Handles COM calls until the command has run or the time is up.
@@ -104,10 +110,11 @@ unsafe fn wait_for_quit(timeout_ms: u32) {
     let _ = KillTimer(None, timer);
 }
 
-struct ComApartment;
+/// Lets the current thread use COM until it is dropped.
+pub(crate) struct ComApartment;
 
 impl ComApartment {
-    fn enter() -> Result<Self> {
+    pub(crate) fn enter() -> Result<Self> {
         // SAFETY: balanced by CoUninitialize when the value is dropped.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) }
             .ok()
@@ -226,7 +233,7 @@ impl IExecuteCommand_Impl for MenuCommand_Impl {
     }
 }
 
-fn file_paths(items: &IShellItemArray) -> windows::core::Result<Vec<PathBuf>> {
+pub(crate) fn file_paths(items: &IShellItemArray) -> windows::core::Result<Vec<PathBuf>> {
     // SAFETY: plain COM calls on a valid object.
     unsafe {
         (0..items.GetCount()?)
