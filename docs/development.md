@@ -4,20 +4,14 @@ This document explains how to work on Copy for AI locally.
 
 ## Current status
 
-The converter library (`crates/core`) and the CLI (`apps/cli`) are in place. The desktop app has not been started.
+The converter library (`crates/core`), the `copy-for-ai` command, and the right-click menu program (both in `apps/cli`) are in place. The desktop app has not been started. See [Architecture](architecture.md) for how the code is organized.
 
 ## Requirements
 
 - [Rust](https://rustup.rs) (stable)
 - On Windows, the [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the "Desktop development with C++" workload
 
-Planned stack:
-
-- Tauri v2
-- Rust
-- React
-- TypeScript
-- Python converter sidecar
+The desktop app is planned to use Tauri v2, React, and TypeScript.
 
 ## Branch workflow
 
@@ -31,25 +25,27 @@ git checkout -b feature/my-change
 
 Commit with a clear message:
 
-``git commit -m "feat: add clipboard copy command"``
+```bash
+git commit -m "feat: add clipboard copy command"
+```
 
 Push the branch:
 
-``git push -u origin feature/my-change``
+```bash
+git push -u origin feature/my-change
+```
 
-Open a pull request into ``main``.
+Open a pull request into `main`.
 
 ### Pull request checks
 
-Every pull request should pass:
+Every pull request must pass these checks, on both Linux and Windows:
 
 - Formatting
 - Linting
 - Tests
-- Build
 
-These checks will be expanded as the project grows.
-
+CI also checks that the main documentation files exist.
 
 ## Running the CLI
 
@@ -57,21 +53,44 @@ These checks will be expanded as the project grows.
 cargo run -p copy-for-ai -- copy ./examples/example.md
 cargo run -p copy-for-ai -- convert ./examples/example.md
 ```
-Running tests
 
-``cargo test``
+Options go after the `--`, such as `--format text`. See [Settings](settings.md).
+
+## Trying the right-click menu
+
+Build both programs, then add the menu entry. This replaces the entry from an installed release:
+
+```powershell
+cargo build --release
+.\target\release\copy-for-ai.exe menu install
+```
+
+If you have set `CARGO_TARGET_DIR`, the programs are in that folder instead of `target`.
+
+To remove the entry:
+
+```powershell
+.\target\release\copy-for-ai.exe menu remove
+```
+
+See [Windows Integration](windows.md) for how it works.
+
+## Checks
+
+Run these before opening a pull request:
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all
+```
+
+To fix formatting, run `cargo fmt --all`.
 
 The clipboard test is skipped by default because it replaces your clipboard contents. To run it:
 
-``cargo test -- --ignored``
-
-Formatting
-
-``cargo fmt``
-
-Linting
-```
-cargo clippy --all-targets --all-features
+```bash
+cargo test -- --ignored
 ```
 
 ## Releasing

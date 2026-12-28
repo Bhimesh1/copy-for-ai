@@ -2,26 +2,41 @@
 
 Copy for AI should be simple by default and configurable for power users.
 
+There is no settings screen or settings file yet. The `convert` and `copy` commands take the options below. The right-click menu always uses the defaults.
+
 ## Output format
 
-Planned options:
+Set with `--format`:
 
-- Markdown
-- Plain text
-- Prompt-wrapped Markdown
+| Value | Output |
+| --- | --- |
+| `markdown` (default) | Markdown, with code and data in a labelled code block |
+| `text` | Plain text |
+| `prompt` | Markdown wrapped in a short prompt that tells the AI tool to use it as context |
 
 ## Output style
 
-Planned options:
+Set with `--style`:
 
-- Clean
-- Compact
-- Detailed
-- Raw OCR
+| Value | Output |
+| --- | --- |
+| `clean` (default) | The file name, then the content |
+| `compact` | Only the content |
+| `detailed` | The file name, file type, and estimated tokens, then the content |
 
-## Metadata
+For example:
 
-Users should be able to choose whether to include:
+```powershell
+.\copy-for-ai.exe copy report.pdf --format prompt --style detailed
+```
+
+The full file path is never included.
+
+## Planned
+
+### Metadata
+
+Choose whether to include each of these:
 
 - File name
 - Page numbers
@@ -29,27 +44,18 @@ Users should be able to choose whether to include:
 - OCR warning
 - Extraction timestamp
 
-The full file path should not be included by default.
+### OCR
 
-## OCR
+- Modes: auto, always, and never
+- A raw OCR output style
 
-Planned OCR modes:
+### Clipboard
 
-- Auto
-- Always
-- Never
-
-## Clipboard
-
-Planned clipboard modes:
-
-- Copy immediately
+- Copy immediately (the current behavior, and the default)
 - Preview before copying
-
-The default should be copy immediately.
 
 ## Privacy
 
-The default processing mode should be local-only.
+All processing is local, and there is no cloud processing to turn on.
 
-Cloud processing should never be enabled without explicit user consent.
+If cloud processing is ever added, it must never be enabled without explicit user consent.
