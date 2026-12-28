@@ -73,3 +73,19 @@ Linting
 ```
 cargo clippy --all-targets --all-features
 ```
+
+## Releasing
+
+1. Set the new version in `apps/cli/Cargo.toml` and `crates/core/Cargo.toml`, and run `cargo check` to update `Cargo.lock`.
+2. In `CHANGELOG.md`, move the entries under "Unreleased" to a section such as `## 0.2.0 - 2027-01-31`.
+3. Merge these changes into `main`.
+4. Tag `main` and push the tag:
+
+   ```bash
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+GitHub then builds the Windows zip and creates a draft release. Try the download, then publish the draft.
+
+To build the zip locally, run `./scripts/package-windows.ps1` in PowerShell 7. It is created in `dist`.

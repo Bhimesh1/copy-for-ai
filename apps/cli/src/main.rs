@@ -5,7 +5,7 @@ use copy_for_ai_core::{convert_file, estimate_tokens, format_document, OutputFor
 use std::path::PathBuf;
 
 #[derive(Debug, Parser)]
-#[command(name = "copy-for-ai")]
+#[command(name = "copy-for-ai", version)]
 #[command(about = "Convert files into AI-ready Markdown or text")]
 struct Cli {
     #[command(subcommand)]
